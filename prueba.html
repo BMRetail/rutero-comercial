@@ -4628,10 +4628,14 @@ function tendF3(a,b){
 function nombreVisF3(c, id){ return (c && c.nombreVisible) || nombreLegible((c && c.nombre) || id || ''); }
 const carteraCacheF3={};
 async function leerCarteraF3(plt){
-  if(carteraCacheF3[plt]!==undefined) return carteraCacheF3[plt];
-  try{ const s=await getDoc(doc(db,'carteras',plt)); carteraCacheF3[plt]=s.exists()?s.data():null; }
-  catch(e){ console.error('cartera', plt, e); carteraCacheF3[plt]=null; }
-  return carteraCacheF3[plt];
+  // 07/12/2026: caduca a los 30 minutos (antes no caducaba y, con la app abierta varios días, las cifras no cambiaban)
+  const g=carteraCacheF3[plt];
+  if(g && Date.now()-g.t<30*60*1000) return g.datos;
+  let datos=null;
+  try{ const s=await getDoc(doc(db,'carteras',plt)); datos=s.exists()?s.data():null; }
+  catch(e){ console.error('cartera', plt, e); return g ? g.datos : null; }
+  carteraCacheF3[plt]={t:Date.now(), datos:datos};
+  return datos;
 }
 function cifrasDeCartera(c){
   if(!c || !Array.isArray(c.clientes) || !c.clientes.length) return null;
