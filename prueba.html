@@ -4627,15 +4627,23 @@ function tendF3(a,b){
 }
 function nombreVisF3(c, id){ return (c && c.nombreVisible) || nombreLegible((c && c.nombre) || id || ''); }
 const carteraCacheF3={};
-async function leerCarteraF3(plt){
-  // 07/12/2026: caduca a los 30 minutos (antes no caducaba y, con la app abierta varios días, las cifras no cambiaban)
-  const g=carteraCacheF3[plt];
-  if(g && Date.now()-g.t<30*60*1000) return g.datos;
-  let datos=null;
-  try{ const s=await getDoc(doc(db,'carteras',plt)); datos=s.exists()?s.data():null; }
-  catch(e){ console.error('cartera', plt, e); return g ? g.datos : null; }
-  carteraCacheF3[plt]={t:Date.now(), datos:datos};
-  return datos;
+const CADUCA_CARTERA_F3=10*60*1000;   // igual que «Mi cartera»
+let avisoCarteraF3=0;
+// 07/12/2026: antes no caducaba y, con la app abierta varios días, las cifras no cambiaban.
+// Se guarda la promesa (dos pantallas a la vez no leen dos veces); si falla, se reintenta a los 2 minutos
+// y mientras tanto se sigue con lo último leído, avisando de que no se ha podido actualizar.
+function leerCarteraF3(plt){
+  const g=carteraCacheF3[plt], edad=g ? Date.now()-g.t : -1;
+  if(g && edad>=0 && edad<(g.error ? 2*60*1000 : CADUCA_CARTERA_F3)) return g.p;
+  const p=getDoc(doc(db,'carteras',plt)).then(function(s){ return s.exists() ? s.data() : null; }).catch(function(e){
+    console.error('cartera', plt, e);
+    const ent=carteraCacheF3[plt]; if(ent && ent.p===p) ent.error=true;
+    if(!g) return null;
+    if(Date.now()-avisoCarteraF3>2*60*1000){ avisoCarteraF3=Date.now(); showStatus('No se han podido actualizar las cifras (¿sin cobertura?): se muestran las últimas cargadas.','warn'); }
+    return g.p;
+  });
+  carteraCacheF3[plt]={t:Date.now(), p:p};
+  return p;
 }
 function cifrasDeCartera(c){
   if(!c || !Array.isArray(c.clientes) || !c.clientes.length) return null;
@@ -4975,6 +4983,34 @@ window.trasIrAF3=function(pantalla){
   if(pantalla==='miscifras'){ window._k360_mc=null; pintarMisCifrasF3().then(()=>{}); }
   if(pantalla==='trabajados') pintarTrabajadosF3();
 };
+// 07/12/2026: al volver a la app tras 10 minutos o más en segundo plano, se repintan las cifras de la pantalla abierta
+// (con el móvil bloqueado días en la misma pantalla, las cifras no cambiaban aunque la caché hubiera caducado)
+let ocultoDesdeF3=null;
+document.addEventListener('visibilitychange', function(){
+  if(document.visibilityState==='hidden'){ ocultoDesdeF3=Date.now(); return; }
+  const fuera=ocultoDesdeF3==null ? 0 : Date.now()-ocultoDesdeF3; ocultoDesdeF3=null;
+  if(fuera>=0 && fuera<CADUCA_CARTERA_F3) return;
+  refrescarCifrasPantallaF3();
+});
+async function refrescarCifrasPantallaF3(){
+  const act=document.querySelector('.screen.active'); if(!act || !comercialActual) return;
+  const p=act.id.replace('screen-','');
+  try{
+    if(p==='rutero') await pintarLineaCifrasF3();
+    else if(p==='miscifras'){
+      window._k360_mc=null; await pintarMisCifrasF3();
+      if(typeof pintarObjetivoF3==='function'){ objActualF3=null; await pintarObjetivoF3(); }
+    }
+    else if(p==='supervision' && !supervisionComercialDetalle) await cargarCifrasEquipoF3();
+    else if(p==='comercialF3' && comercialFichaF3){   // solo el bloque de cifras: la agenda y la sesión (con notas a medias) no se tocan
+      const f=comercialFichaF3, k=cifrasDeCartera(await leerCarteraF3(f.id));
+      f.k=k; window._k360_cf=k;
+      const fila=filasEquipoF3.find(x=>x.id===f.id); if(fila) fila.k=k;
+      document.getElementById('comercialCifrasF3').innerHTML=k ? bloqueCifrasF3(k,'Facturado del mes','Va')+bloque360F3(k,'cf') : '<div class="empty-state">Sin cartera asignada: sus ventas aún no se pueden medir.</div>';
+    }
+    else if(p==='cartera') await iniciarCartera();
+  }catch(e){ console.error('refrescar cifras', e); }
+}
 
 /* ============================================================
    FASE 3 · PEDIDOS DENTRO DEL RUTERO (versión de PRUEBA, 14/11/2026 · maqueta v3 aprobada por Rossy)
