@@ -440,6 +440,9 @@ body.con-tabs .submit-bar{bottom:calc(64px + env(safe-area-inset-bottom))}
         <button class="menu-btn" onclick="irA('clientes')"><span class="ico">👥</span> Clientes</button>
       </div>
     </div>
+    <div class="section" id="inicioCotizacionesSection">
+      <a class="menu-btn" id="btnCotizaciones" href="https://bmretail.github.io/cotizaciones/" target="_blank" rel="noopener" style="text-decoration:none;margin-bottom:0"><span class="ico">💬</span> Cotizaciones a Compras</a>
+    </div>
   </div>
 
   <!-- ===================== PORTADA (pedidos en el Rutero, 14/11/2026) ===================== -->
@@ -4270,6 +4273,13 @@ async function alEntrar(user){
       +'<a href="https://bmretail.github.io/pedidos-venta/" style="display:inline-block;padding:12px 18px;background:#003880;color:#fff;border-radius:8px;text-decoration:none;font-weight:700">Ir a Pedidos de Venta</a></div>';
     return;
   }
+  // Roles «compras» y «tienda» (Cotizaciones, 22/12/2026): su app es Cotizaciones, no el Rutero. Misma sesión, no se cierra.
+  if(p.rol==='compras' || p.rol==='tienda'){
+    document.body.innerHTML='<div style="font-family:Segoe UI,Arial,sans-serif;max-width:420px;margin:60px auto;padding:20px;text-align:center;color:#1a1a2e">'
+      +'<p style="font-size:16px;margin-bottom:14px">Tu usuario es para la app de <b>Cotizaciones</b>.</p>'
+      +'<a href="https://bmretail.github.io/cotizaciones/" style="display:inline-block;padding:12px 18px;background:#003880;color:#fff;border-radius:8px;text-decoration:none;font-weight:700">Ir a Cotizaciones</a></div>';
+    return;
+  }
   try{ await cargarComerciales(); }catch(err){ console.error(err); showStatus('No se pudieron cargar los Comerciales: '+err.message, 'err'); }
   const plt=(p.plt||'').toUpperCase();
   const info=plt ? comercialesPorId[plt] : null;
@@ -4449,7 +4459,8 @@ const irA=window.irA, volver=window.volver, irAFranjas=window.irAFranjas,
                    supervisor Equipo · Hoy · Agenda · Clientes · Más
    «Hoy» = pantalla Rutero (con los avisos de tareas y pendientes) · «Más» = pantalla de inicio.
    ============================================================ */
-const PRUEBA_PERMITIDOS=['rossy.cuenca@bigmat.biz','li.lin@bigmat.biz','joseluis.casares@bigmat.biz','almudena.rojo@bigmat.biz','marta.diaz@bigmat.biz'];
+const PRUEBA_PERMITIDOS=['rossy.cuenca@bigmat.biz','li.lin@bigmat.biz','joseluis.casares@bigmat.biz','almudena.rojo@bigmat.biz','marta.diaz@bigmat.biz',
+  'adolfo.alvarez@metrica360.es','felipe.vivanco@bigmat.biz'];   // revisión del piloto (22/12/2026)
 const TABS_F3={
   com:[['rutero','📍','Hoy'],['agenda','🗓️','Agenda'],['cartera','👥','Clientes'],['tareas','✅','Tareas'],['inicio','☰','Más']],
   sup:[['supervision','📊','Equipo'],['rutero','📍','Hoy'],['agenda','🗓️','Agenda'],['cartera','👥','Clientes'],['inicio','☰','Más']],
@@ -4648,7 +4659,7 @@ function leerCarteraF3(plt){
 function cifrasDeCartera(c){
   if(!c || !Array.isArray(c.clientes) || !c.clientes.length) return null;
   let mes=0, n1=0; c.clientes.forEach(function(x){ const v=x.v||{}; mes+=Number(v.ventasMes)||0; n1+=Number(v.ventasMesN1)||0; });
-  return {mes:mes, n1:n1, hasta:c.ventasHasta||'', clientes:c.clientes, agregados:c.agregados||{}};
+  return {mes:mes, n1:n1, hasta:c.ventasHasta||'', clientes:c.clientes, agregados:c.agregados||{}, objetivo:c.objetivo||null, plt:c.plt||''};
 }
 function bloqueCifrasF3(k, titulo, quien){
   const max=Math.max(k.mes,k.n1)||1;
@@ -4657,7 +4668,7 @@ function bloqueCifrasF3(k, titulo, quien){
     '<div class="comp-f3"><div class="r"><span>Este año</span><div class="b"><div style="width:'+Math.round(k.mes/max*100)+'%;background:var(--bm-blue)"></div></div><span>'+fmtKF3(k.mes)+'</span></div>'+
     '<div class="r"><span>Año pasado</span><div class="b"><div style="width:'+Math.round(k.n1/max*100)+'%;background:#9fb3d6"></div></div><span>'+fmtKF3(k.n1)+'</span></div></div>'+
     '<div class="hint" style="margin-top:8px;line-height:1.6">'+(k.mes>=k.n1?(quien||'Vas')+' <b>'+fmtEurF3(k.mes-k.n1)+'</b> por encima del año pasado.':(quien?'Le':'Te')+' faltan <b>'+fmtEurF3(k.n1-k.mes)+'</b> para igualar el año pasado.')+
-    '<br>Objetivo: <span class="ej-f3">pendiente del oficial</span>.</div>'+
+    (k.objetivo&&typeof lineaObjetivoF3==='function'?'</div><div style="margin-top:6px">'+lineaObjetivoF3(k, !quien)+'</div>':'<br>Objetivo: <span class="ej-f3">pendiente del oficial</span>.</div>')+
     '<details class="hint" style="margin-top:6px"><summary style="cursor:pointer;color:var(--bm-blue);font-weight:700">ⓘ Cómo se calcula</summary>'+
     '<p>Facturado del mes en curso hasta el '+escHtml(k.hasta)+' de los clientes de la cartera, sin la sección OTROS (carga diaria de ventas). Se compara con el mismo periodo del año pasado: es una tendencia, no un objetivo. Los albaranes sin facturar no cuentan.</p></details></div>';
 }
@@ -4674,6 +4685,7 @@ async function pintarLineaCifrasF3(){
 }
 async function pintarMisCifrasF3(){
   const cont=document.getElementById('misCifrasDetF3'); cont.innerHTML='Cargando...';
+  if(typeof cargarRegionesF3==='function') await cargarRegionesF3();   // solo con el objetivo diario
   const k=cifrasDeCartera(await leerCarteraF3(comercialActual.id));
   window._k360_mc=k;
   cont.innerHTML=k ? bloqueCifrasF3(k,'Mis cifras del mes')+bloque360F3(k,'mc') : '<div class="empty-state">Todavía no tienes cartera asignada. En «Trabajados por mí» ves cómo van los clientes que visitas.</div>';
@@ -4720,6 +4732,7 @@ async function cargarCifrasEquipoF3(){
   if(!comercialActual || !comercialActual.esSupervisor){ cont.style.display='none'; return; }
   modoListaF3(true);
   cont.innerHTML='Cargando...';
+  if(typeof cargarRegionesF3==='function') await cargarRegionesF3();   // solo con el objetivo diario
   const lista=(await leerComerciales(false)).filter(function(x){ const c=x.d||{};
     if(c.activo===false || !c.categoria || c.esSupervisor) return false;
     return !(comercialActual.categorias && comercialActual.categorias.indexOf(c.categoria)<0); });
@@ -4772,6 +4785,7 @@ async function cargarCifrasEquipoF3(){
     (filas.map(function(f){ const a=f.a;
       return '<div class="tarj-f3'+(f.al.length?' alerta':'')+'" onclick="abrirComercialF3(\''+f.id+'\')"><div class="l1"><span class="nom">'+escHtml(f.nombre)+'</span><span>'+(f.k?'<span class="fac">'+fmtKF3(f.k.mes)+'</span> '+tendF3(f.k.mes,f.k.n1):'')+'</span></div>'+
         '<div class="l2">'+(equipoF3.per==='mes'?'Este mes':'Esta semana')+': <b>'+a.hechas+'</b> hechas · <b>'+a.pend+'</b> pendientes'+(a.noE?' · '+a.noE+' no estaba':'')+(a.posp?' · '+a.posp+' pospuestas/canceladas':'')+(a.ult?' · última visita '+a.ult.split('-').reverse().slice(0,2).join('/'):' · sin visitas recientes')+'</div>'+
+        (f.k&&typeof lineaObjetivoF3==='function'?lineaObjetivoF3(f.k):'')+
         (f.al.length?'<div>'+f.al.map(x=>'<span class="al-f3">⚠ '+escHtml(x)+'</span>').join('')+'</div>':'')+
         (f.k?'':'<div class="l2" style="font-style:italic">Sin cartera asignada: sus ventas aún no se pueden medir.</div>')+'</div>';
     }).join('')||'<div class="hint">No hay comerciales en este equipo y región.</div>')+
@@ -5033,13 +5047,20 @@ function urlPedidoF3(partner, visitaId, comercial){
 window.irAPedidoF3=function irAPedidoF3(partner, visitaId, comercial){ location.href=urlPedidoF3(partner, visitaId, comercial); };
 
 /* ---------- «Herramientas del comercial» (supervisión y administración, en «Más») ---------- */
-function pintarHerrF3(){
+async function pintarHerrF3(){
   const sec=document.getElementById('herrF3'); if(!sec) return;
   const ver=!!(comercialActual && comercialActual.esSupervisor);
   sec.style.display=ver?'':'none';
   const sel=document.getElementById('herrComF3'); if(!ver || !sel || sel.options.length>1) return;
+  // supervisión solo ve a los comerciales de sus categorías (22/12/2026); dirección y administración, a todos
+  const cats=comercialActual.categorias, deCat={};
+  if(cats){
+    try{ (await leerComerciales(false)).forEach(function(x){ if(cats.indexOf((x.d||{}).categoria)>=0) deCat[x.id]=true; }); }
+    catch(e){ console.error('herramientas: comerciales', e); return; }
+    if(sel.options.length>1) return;
+  }
   Object.keys(comercialesPorId).map(function(id){ return {id:id, n:comercialesPorId[id].nombre, a:comercialesPorId[id].activo}; })
-    .filter(function(c){ return c.a!==false; }).sort(function(a,b){ return a.n.localeCompare(b.n,'es'); })
+    .filter(function(c){ return c.a!==false && (!cats || deCat[c.id]); }).sort(function(a,b){ return a.n.localeCompare(b.n,'es'); })
     .forEach(function(c){ const o=document.createElement('option'); o.value=c.id; o.textContent=nombreLegible(c.n); sel.appendChild(o); });
 }
 function comHerrF3(){ const v=(document.getElementById('herrComF3')||{}).value||''; if(!v) showStatus('Elige primero el comercial.', 'warn'); return v; }
