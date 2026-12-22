@@ -4798,7 +4798,11 @@ async function cargarCifrasEquipoF3(){
 /* ---------- ficha del comercial (Cifras · Agenda · Sesión) ---------- */
 let comercialFichaF3=null;
 window.abrirComercialF3=async function abrirComercialF3(plt){
-  const f=filasEquipoF3.find(x=>x.id===plt)||{id:plt, nombre:plt, k:null};
+  let f=filasEquipoF3.find(x=>x.id===plt);
+  if(!f){   // no está en el equipo que hay en pantalla (p. ej. desde «Herramientas del comercial»): se leen sus cifras (22/12/2026)
+    const c=comercialesPorId[plt];
+    f={id:plt, nombre:c?nombreLegible(c.nombre):plt, k:cifrasDeCartera(await leerCarteraF3(plt))};
+  }
   comercialFichaF3=f; f.sesionAbierta=false;
   TITULOS.comercialF3=[f.nombre, equipoF3.cat||''];
   supervisionMantenerDetalle=false;
@@ -4825,7 +4829,7 @@ window.pestanaComercialF3=async function pestanaComercialF3(p){
 /* ---------- sesión de trabajo ---------- */
 let sesionF3=null;
 window.abrirSesionF3=async function abrirSesionF3(plt){
-  const f=filasEquipoF3.find(x=>x.id===plt)||{id:plt,nombre:plt,k:null};
+  const f=filasEquipoF3.find(x=>x.id===plt)||(comercialFichaF3&&comercialFichaF3.id===plt?comercialFichaF3:{id:plt,nombre:plt,k:null});
   sesionF3={comercialId:plt, nombre:f.nombre, k:f.k, sesionId:null, acciones:[], notas:''};
   const pane=document.getElementById('comercialSesionF3'), ses=document.getElementById('screen-sesion');
   if(ses && pane && !pane.children.length) while(ses.firstChild) pane.appendChild(ses.firstChild);   // contenido de la sesión dentro de la ficha
