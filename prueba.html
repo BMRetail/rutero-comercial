@@ -271,6 +271,9 @@ body.con-tabs .submit-bar{bottom:calc(64px + env(safe-area-inset-bottom))}
 .seg-f3.peq button{min-height:40px;font-size:13px}
 .seg-f3 button.on{background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.12)}
 .res-f3{font-size:13px;color:var(--bm-gris);padding:8px 0 4px;line-height:1.5}.res-f3 b{color:#1a1a2e}
+.kpis-eq-f3{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:4px 0 10px}
+.kpis-eq-f3>div{border:1px solid var(--bm-blue-light);border-radius:12px;padding:10px 12px;background:#fff}
+.kpis-eq-f3 b{display:block;font-size:20px;color:var(--bm-blue)}.kpis-eq-f3 small{display:block;font-size:12px;color:var(--bm-gris);margin-top:2px}
 .tarj-f3{margin:10px 0;border:1px solid #dfe5ef;border-radius:12px;padding:10px 12px;cursor:pointer;background:#fff}
 .tarj-f3.alerta{border-left:4px solid var(--bm-amber)}
 .tarj-f3 .l1{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
@@ -279,6 +282,10 @@ body.con-tabs .submit-bar{bottom:calc(64px + env(safe-area-inset-bottom))}
 .al-f3{display:inline-block;font-size:12.5px;font-weight:700;padding:2px 9px;border-radius:10px;background:var(--bm-amber-light);color:var(--bm-amber);margin:6px 4px 0 0}
 .nota-f3{background:#f4f6fa;border-left:3px solid var(--bm-blue-mid);padding:6px 10px;font-size:13.5px;margin:4px 0 8px;border-radius:4px}
 .act-f3 b{font-weight:700;color:#1a1a2e;display:block}.act-f3 small{color:var(--bm-gris);display:block;font-size:12.5px;margin-top:1px}
+.anteriores-f3{color:#7a5600;background:#fff3cd;border-bottom-color:#fff3cd;border-radius:6px;padding:10px;margin-left:-4px;margin-right:-4px}
+.caja-anteriores-f3{padding-left:10px;border-left:3px solid #fff3cd}
+.eti-contado-f3{display:inline-block;font-size:10px;font-weight:700;padding:2px 7px;border-radius:9px;margin:4px 4px 0 0;background:#E8EDF5;color:#33475b}
+.eti-contado-f3.debe{background:var(--bm-amber-light);color:var(--bm-amber)}
 </style>
 </head>
 <body>
@@ -450,8 +457,11 @@ body.con-tabs .submit-bar{bottom:calc(64px + env(safe-area-inset-bottom))}
     <div class="section"><div style="font-size:11px;color:#667">Conectado como</div><div id="portadaNombreF3" style="font-size:15px;font-weight:700;color:var(--bm-blue)"></div></div>
     <div class="section" id="portadaBorradorF3" style="display:none"></div>
     <div class="portada-f3">
-      <button type="button" class="opc" onclick="irTabF3('rutero')"><span class="ico">🗺️</span><span><b>Mi ruta de hoy</b><small>Visitas, agenda, clientes y tareas<span id="portadaTareasF3"></span></small></span></button>
-      <button type="button" class="opc ped" onclick="irAPedidoF3('','')"><span class="ico">🛒</span><span><b>Pasar pedido</b><small>Para cualquier cliente, desde la obra o la oficina</small></span></button>
+      <button type="button" class="opc" id="portadaEquipoF3" style="display:none" onclick="irTabF3('supervision')"><span class="ico">📊</span><span><b>Mi equipo</b><small>Visitas, resultados y alertas de los comerciales</small></span></button>
+      <button type="button" class="opc" id="portadaInformeF3" style="display:none" onclick="window.open('informe.html','_blank')"><span class="ico">🖥️</span><span><b>Informe de equipo</b><small>Visitas, ventas y cartera, para pantalla grande</small></span></button>
+      <button type="button" class="opc" id="portadaRutaF3" onclick="irTabF3('rutero')"><span class="ico">🗺️</span><span><b>Mi ruta de hoy</b><small>Visitas, agenda, clientes y tareas<span id="portadaTareasF3"></span></small></span></button>
+      <button type="button" class="opc ped" id="portadaPedidoF3" onclick="irAPedidoF3('','')"><span class="ico">🛒</span><span><b>Pasar pedido</b><small>Para cualquier cliente, desde la obra o la oficina</small></span></button>
+      <a class="opc" id="portadaCotF3" href="https://bmretail.github.io/cotizaciones/" target="_blank" rel="noopener" style="text-decoration:none;box-sizing:border-box"><span class="ico">💬</span><span><b>Cotizaciones a Compras</b><small id="portadaCotTxtF3">Pide un precio, un artículo nuevo o haz una consulta</small></span></a>
     </div>
   </div>
 
@@ -1321,7 +1331,7 @@ function mostrarInicioConectado(){
     // Dirección (sin PLT): solo Supervisión, sin herramientas de comercial
     document.getElementById('inicioHerramientasToggle').style.display='none';
     document.getElementById('inicioHerramientasBody').style.display='none';
-    irA('supervision', false);
+    if(!portadaVistaHoyF3()) irPortadaF3(); else irA('supervision', false);
     novedadesPrimeraVezF3();
     return;
   }
@@ -1339,7 +1349,7 @@ function mostrarInicioConectado(){
     cuerpo.style.display='';
     cuerpo.style.marginTop='0';
   }
-  if(perfilTabsF3()==='com' && !portadaVistaHoyF3()) irPortadaF3(); else irA(pantallaPrincipalF3(), false);
+  if(tienePortadaF3() && !portadaVistaHoyF3()) irPortadaF3(); else irA(pantallaPrincipalF3(), false);
   comprobarVisitasPendientes();
   comprobarTareas();
   setTimeout(pintarTabsF3, 2500);   // el número de tareas vencidas llega después
@@ -1902,6 +1912,14 @@ window.guardarVisita = async function guardarVisita(){
 }
 
 /* ---------- rutero (pendientes) ---------- */
+let anterioresAbiertasF3=false;   // se recuerda al volver de cerrar una visita antigua
+function esContadoF3(c){ return !!c && c.limiteCredito!=null && c.limiteCredito<1 && c.formaPagoCod==='000'; }
+// cliente de crédito al que le queda menos de 1 € (o se ha pasado del límite)
+function creditoSuperadoF3(c){
+  if(!c || !(c.limiteCredito>0) || esContadoF3(c)) return false;
+  const debe=c.saldoTotalCredito!=null?c.saldoTotalCredito:(c.saldoPendienteCobro||0);
+  return debe>=c.limiteCredito*0.9 && c.limiteCredito-debe<1;
+}
 async function cargarRutero(){
   if(!requireComercial()) return;
   const cont=document.getElementById('ruteroContainer');
@@ -1928,8 +1946,29 @@ async function cargarRutero(){
     grupos[fecha].push({id:d.id, ...v});
   });
 
-  orden.forEach(function(fecha, idx){
+  const esAnteriorF3=function(f){ return /^[0-9]/.test(f) && f<hoy; };
+  const anterioresF3=orden.filter(esAnteriorF3);
+  if(!grupos[hoy]) cont.insertAdjacentHTML('beforeend','<div class="hint" style="margin:0 0 10px">Hoy no tienes visitas planificadas.</div>');
+  let cajaAnterioresF3=null;
+  orden.filter(function(f){ return !esAnteriorF3(f); }).concat(anterioresF3).forEach(function(fecha, idx){
     const esHoy=fecha===hoy;
+    if(!cajaAnterioresF3 && esAnteriorF3(fecha)){
+      const nAnt=anterioresF3.reduce(function(t,f){ return t+grupos[f].length; }, 0);
+      const linea=document.createElement('div');
+      linea.className='fecha-header anteriores-f3';
+      linea.innerHTML='<span class="fecha-header-texto">'+nAnt+(nAnt===1?' visita':' visitas')+' sin cerrar de días anteriores</span><span class="fecha-header-flecha">'+(anterioresAbiertasF3?'▾':'▸')+'</span>';
+      cajaAnterioresF3=document.createElement('div');
+      cajaAnterioresF3.className='caja-anteriores-f3';
+      cajaAnterioresF3.style.display=anterioresAbiertasF3?'':'none';
+      const caja=cajaAnterioresF3;
+      linea.onclick=function(){
+        anterioresAbiertasF3=!anterioresAbiertasF3;
+        caja.style.display=anterioresAbiertasF3?'':'none';
+        linea.querySelector('.fecha-header-flecha').textContent=anterioresAbiertasF3?'▾':'▸';
+      };
+      cont.appendChild(linea); cont.appendChild(caja);
+    }
+    const destinoF3=cajaAnterioresF3||cont;
     const grupoId='grupo-fecha-'+idx;
 
     const header=document.createElement('div');
@@ -1943,7 +1982,7 @@ async function cargarRutero(){
       body.style.display=abierto?'none':'';
       header.querySelector('.fecha-header-flecha').textContent=abierto?'▸':'▾';
     };
-    cont.appendChild(header);
+    destinoF3.appendChild(header);
 
     const body=document.createElement('div');
     body.id=grupoId;
@@ -1976,7 +2015,7 @@ async function cargarRutero(){
       const am=card.querySelector('.a-maps'); if(am) am.onclick=function(e){ e.stopPropagation(); };
       body.appendChild(card);
     });
-    cont.appendChild(body);
+    destinoF3.appendChild(body);
   });
 }
 
@@ -3341,7 +3380,8 @@ function pintarCredito(cliente){
   aviso.innerHTML=avisoHtml;
 
   const filas=[];
-  if(cliente.limiteCredito!=null){
+  if(esContadoF3(cliente)) filas.push(['Crédito', 'Cliente contado (sin crédito)']);
+  else if(cliente.limiteCredito!=null){
     let nota='';
     if(cliente.creditoAsegurado!=null && cliente.creditoAsegurado!==cliente.limiteCredito){
       nota=' <span style="font-weight:400;color:#8a8fa3">(asegurado: '+formatEuros(cliente.creditoAsegurado)+')</span>';
@@ -3559,8 +3599,10 @@ async function cargarDatosCartera(id){
       vencido:(c.facturasVencidas>0 || c.facturasImpagadas>0),
       sin60:(x.dias==null || x.dias>60),
       perdido:perdido,
-      credito:usoCredito!=null && usoCredito>=0.9
+      credito:usoCredito!=null && usoCredito>=0.9 && !esContadoF3(c)
     };
+    x.contado=esContadoF3(c);
+    x.saldoF3=c.saldoTotalCredito!=null?c.saldoTotalCredito:(c.saldoPendienteCobro||0);
     x.importeVencido=importeVencido;
     x.usoCredito=usoCredito;
     x.prioridad=ALERTAS_CARTERA.reduce(function(t,a){ return t+(x.alertas[a.id]?a.peso:0); }, 0);
@@ -3656,9 +3698,9 @@ window.pintarCartera = function pintarCartera(){
     const badges=ALERTAS_CARTERA.filter(function(a){ return x.alertas[a.id]; }).map(function(a){
       let t=a.etiqueta;
       if(a.id==='vencido') t='Vencido '+formatEurosCorto(x.importeVencido);
-      if(a.id==='credito') t='Crédito al '+Math.round(x.usoCredito*100)+'%';
+      if(a.id==='credito') t=creditoSuperadoF3(x.c) ? 'Crédito superado'+(x.c.limiteCredito<1?'':' · '+Math.round(x.usoCredito*100)+'%') : 'Crédito al '+Math.min(99,Math.round(x.usoCredito*100))+'%';
       return '<span style="display:inline-block;font-size:10px;font-weight:700;padding:2px 7px;border-radius:9px;margin:4px 4px 0 0;background:'+a.fondo+';color:'+a.color+'">'+t+'</span>';
-    }).join('') + (x.visitaDeCompanero ? '<span style="display:inline-block;font-size:10px;font-weight:700;padding:2px 7px;border-radius:9px;margin:4px 4px 0 0;background:#EEEDFE;color:#3C3489">👥 Atendido por compañero</span>' : '');
+    }).join('') + (x.contado ? '<span class="eti-contado-f3'+(x.saldoF3>1 && !x.alertas.vencido?' debe':'')+'">Cliente contado'+(x.saldoF3>1 && !x.alertas.vencido?' · debe '+formatEurosCorto(x.saldoF3):'')+'</span>' : '') + (x.visitaDeCompanero ? '<span style="display:inline-block;font-size:10px;font-weight:700;padding:2px 7px;border-radius:9px;margin:4px 4px 0 0;background:#EEEDFE;color:#3C3489">👥 Atendido por compañero</span>' : '');
     return '<div onclick="abrirFichaDesdeCartera(\''+escHtml(x.partner)+'\')" style="cursor:pointer;padding:10px 16px;border-bottom:1px solid var(--bm-blue-light)">'+
       '<div style="display:flex;justify-content:space-between;gap:10px"><div style="min-width:0"><div style="font-size:14px;font-weight:700;color:#1a1a2e">'+escHtml(x.c.razonSocial||x.partner)+'</div>'+
       '<div style="font-size:11px;color:#667;margin-top:1px">'+visita+compra+'</div></div>'+
@@ -3901,7 +3943,9 @@ function pintarVista360(){
     '</div><div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:6px">'+
       (esSup ? tile('Margen %', mg!=null?mg.toLocaleString('es-ES',{maximumFractionDigits:1})+' %':'—', (mg!=null&&mgN1!=null)?((mg-mgN1>0?'+':'')+(mg-mgN1).toLocaleString('es-ES',{maximumFractionDigits:1})+' pts'):'', (mg!=null&&mgN1!=null)?claseVar(mg-mgN1):'')
              : tile('Días con compra', String(d.diasCompra||0), 'en 12 meses'))+
-      tile('Crédito usado', lim>0?Math.round(usado/lim*100)+' %':'—', lim>0?fmtK(usado)+' de '+fmtK(lim):'sin límite')+
+      (esContadoF3(c) ? tile('Crédito', 'Contado', usado>1?'debe '+formatEurosCorto(usado):'sin crédito')
+        : (lim>0 && lim<1) ? tile('Crédito usado', usado>1?'Superado':'—', usado>1?'debe '+formatEurosCorto(usado):'sin límite')
+        : tile(creditoSuperadoF3(c)?'Crédito superado':'Crédito usado', lim>0?Math.round(usado/lim*100)+' %':'—', lim>0?fmtK(usado)+' de '+fmtK(lim):'sin límite'))+
       tile('Vencido', formatEurosCorto(vencido), vencido>0?'pendiente':'al día', vencido>0?'color:var(--bm-red)':'color:var(--bm-green)')+
     '</div>');
   if(vencido>0) sugerencias.push('Tiene '+formatEurosCorto(vencido)+' vencidos: conviene tenerlo presente en la conversación.');
@@ -4758,10 +4802,14 @@ async function cargarCifrasEquipoF3(){
   const dow=new Date().getDay();
   const filas=await Promise.all(visibles.map(async function(x){
     const k=cifrasDeCartera(await leerCarteraF3(x.id));
-    const a={hechas:0, pend:0, noE:0, posp:0, sinCerrar:0, ult:''};
+    const a={hechas:0, pend:0, noE:0, posp:0, sinCerrar:0, ult:'', tot:0, real:0, noEReal:0, ped:0, imp:0};
     visitas.forEach(function(v){ if(v.comercialId!==x.id) return;
       if(v.estadoVisita==='Realizada' && v.fechaVisita<=hoy && v.fechaVisita>a.ult) a.ult=v.fechaVisita;
       if(v.fechaVisita<inicio || v.fechaVisita>fin) return;
+      // mismas reglas que «Resumen del equipo» del Rutero oficial (pintarResumenEquipo)
+      if(['Planificada','Realizada','Pospuesta','Cancelada'].includes(v.estadoVisita)) a.tot++;
+      if(v.estadoVisita==='Realizada'){ a.real++; if(v.resultadoVisita==='No estaba') a.noEReal++; }
+      if(v.resultadoVisita==='Pedido cerrado'){ a.ped++; a.imp+=Number(v.importePedido)||0; }
       if(v.estadoVisita==='Realizada'||v.estadoVisita==='Imprevista'){ if(v.resultadoVisita==='No estaba') a.noE++; else a.hechas++; }
       else if(v.estadoVisita==='Planificada'){ a.pend++; if(v.fechaVisita<hoy) a.sinCerrar++; }
       else if(v.estadoVisita==='Pospuesta'||v.estadoVisita==='Cancelada') a.posp++; });
@@ -4777,11 +4825,19 @@ async function cargarCifrasEquipoF3(){
   const con=filas.filter(f=>f.k), tm=con.reduce((s,f)=>s+f.k.mes,0), tn=con.reduce((s,f)=>s+f.k.n1,0);
   const th=filas.reduce((s,f)=>s+f.a.hechas,0), tp=filas.reduce((s,f)=>s+f.a.pend,0), hasta=(con[0]&&con[0].k.hasta)||'';
   const per=equipoF3.per==='mes'?'este mes':'esta semana';
+  const R=filas.reduce(function(s,f){ ['tot','real','noEReal','ped','imp'].forEach(function(k){ s[k]+=f.a[k]; }); return s; }, {tot:0, real:0, noEReal:0, ped:0, imp:0});
+  const kpiEq=function(v,t){ return '<div><b>'+v+'</b><small>'+t+'</small></div>'; };
+  const conContacto=R.real-R.noEReal;
+  const resumenEq='<div class="kpis-eq-f3">'+
+    kpiEq(R.tot, 'Visitas '+(equipoF3.per==='mes'?'del mes':'de la semana'))+
+    kpiEq(R.tot?Math.round(R.real/R.tot*100)+' %':'—', 'Cumplimiento de agenda <span class="info-icon" onclick="mostrarInfoModal(INFO_KPI_CUMPLIMIENTO_CONVERSION)">i</span>')+
+    kpiEq(conContacto>0?Math.round(R.ped/conContacto*100)+' %':'—', 'Conversión · '+R.ped+(R.ped===1?' pedido':' pedidos'))+
+    kpiEq(R.imp.toLocaleString('es-ES',{maximumFractionDigits:0})+' €', 'Importe de pedidos anotado')+'</div>';
   cont.innerHTML=
     '<div class="seg-f3">'+cats.map(c=>'<button type="button" class="'+(c===equipoF3.cat?'on':'')+'" onclick="equipoF3.cat=\''+c+'\';equipoF3.reg=null;cargarCifrasEquipoF3()">'+escHtml(c)+'</button>').join('')+'</div>'+
     (regs.length>1?'<div class="seg-f3 peq">'+regs.map(r=>'<button type="button" class="'+(r===equipoF3.reg?'on':'')+'" onclick="equipoF3.reg=\''+r+'\';cargarCifrasEquipoF3()">'+(REG_F3[r]||r)+'</button>').join('')+'</div>':'')+
     '<div class="seg-f3 peq"><button type="button" class="'+(equipoF3.per==='semana'?'on':'')+'" onclick="equipoF3.per=\'semana\';cargarCifrasEquipoF3()">Esta semana</button><button type="button" class="'+(equipoF3.per==='mes'?'on':'')+'" onclick="equipoF3.per=\'mes\';cargarCifrasEquipoF3()">Este mes</button></div>'+
-    '<div class="res-f3"><b>'+filas.length+' comerciales</b> · facturado del mes <b>'+fmtKF3(tm)+'</b> '+tendF3(tm,tn)+' · '+per+' <b>'+th+'</b> visitas hechas y <b>'+tp+'</b> pendientes · <b>'+filas.filter(f=>f.al.length).length+'</b> con alertas</div>'+
+    '<div class="res-f3"><b>'+filas.length+' comerciales</b> · facturado del mes <b>'+fmtKF3(tm)+'</b> '+tendF3(tm,tn)+' · '+per+' <b>'+th+'</b> visitas hechas y <b>'+tp+'</b> pendientes · <b>'+filas.filter(f=>f.al.length).length+'</b> con alertas</div>'+resumenEq+
     (filas.map(function(f){ const a=f.a;
       return '<div class="tarj-f3'+(f.al.length?' alerta':'')+'" onclick="abrirComercialF3(\''+f.id+'\')"><div class="l1"><span class="nom">'+escHtml(f.nombre)+'</span><span>'+(f.k?'<span class="fac">'+fmtKF3(f.k.mes)+'</span> '+tendF3(f.k.mes,f.k.n1):'')+'</span></div>'+
         '<div class="l2">'+(equipoF3.per==='mes'?'Este mes':'Esta semana')+': <b>'+a.hechas+'</b> hechas · <b>'+a.pend+'</b> pendientes'+(a.noE?' · '+a.noE+' no estaba':'')+(a.posp?' · '+a.posp+' pospuestas/canceladas':'')+(a.ult?' · última visita '+a.ult.split('-').reverse().slice(0,2).join('/'):' · sin visitas recientes')+'</div>'+
@@ -4792,6 +4848,7 @@ async function cargarCifrasEquipoF3(){
     '<details class="hint" style="margin-top:8px"><summary style="cursor:pointer;color:var(--bm-blue);font-weight:700">ⓘ Cómo se calcula</summary>'+
     '<p><b>Facturado:</b> facturado del mes hasta el '+escHtml(hasta)+' de los clientes de su cartera, sin OTROS. <b>▲ / ▼:</b> frente al mismo periodo del año pasado; es una tendencia, no un objetivo.</p>'+
     '<p><b>Actividad:</b> visitas del periodo elegido. «Sin cerrar» = planificadas de días ya pasados sin cerrar.</p>'+
+    '<p><b>Resumen:</b> visitas = planificadas, realizadas, pospuestas y canceladas del periodo, incluidos los días que faltan. <b>Cumplimiento:</b> realizadas ÷ visitas. <b>Conversión:</b> pedidos cerrados ÷ realizadas, sin contar «No estaba». <b>Importe:</b> el que escribe cada comercial al cerrar la visita con pedido; no es lo facturado.</p>'+
     '<p><b>Alertas:</b> 3 o más visitas sin cerrar · ninguna visita hecha en la semana (desde el miércoles, solo con cartera) · 10 o más visitas y la venta cae más de un 20 % · 3 o más tareas vencidas. Primero los que tienen alertas; después, los que más caen. Solo lo ven supervisión y dirección.</p></details>';
 }
 
@@ -5109,6 +5166,7 @@ function pintarAvisoBorradorF3(idCont){
 }
 
 /* ---------- portada: los dos caminos (primer uso del día) ---------- */
+function tienePortadaF3(){ return ['com','sup','dir'].includes(perfilTabsF3()); }   // todos, cada uno con sus opciones
 function portadaVistaHoyF3(){ try{ return localStorage.getItem('rutero_portada_dia')===hoyLocal(); }catch(e){ return true; } }
 window.irPortadaF3=function irPortadaF3(){
   try{ localStorage.setItem('rutero_portada_dia', hoyLocal()); }catch(e){}
@@ -5116,6 +5174,10 @@ window.irPortadaF3=function irPortadaF3(){
   irA('portada', false);
 };
 function prepararPortadaF3(){
+  const pf=perfilTabsF3(), ver=function(id,si){ const e=document.getElementById(id); if(e) e.style.display=si?'':'none'; };
+  ver('portadaEquipoF3', pf!=='com'); ver('portadaInformeF3', pf!=='com');
+  ver('portadaRutaF3', pf!=='dir'); ver('portadaPedidoF3', pf!=='dir');   // dirección no tiene ruta propia
+  if(pf==='dir') document.getElementById('portadaCotTxtF3').textContent='Solicitudes de los equipos y respuestas de Compras';
   const n=document.getElementById('portadaNombreF3'); if(n && comercialActual) n.textContent=nombreLegible(comercialActual.nombre||'');
   const v=vencidasF3(); const t=document.getElementById('portadaTareasF3');
   if(t) t.innerHTML=v?' · <span style="color:var(--bm-amber);font-weight:700">'+v+(v===1?' tarea vencida':' tareas vencidas')+'</span>':'';
@@ -5160,8 +5222,8 @@ async function pintarUltimoPedidoF3(){
 })();
 // último pedido de la app: solo en la pestaña «Actividad» de la ficha (14/11, Rossy)
 (function(){ const orig=window.fichaTabF3; window.fichaTabF3=function(p){ orig(p); if(p==='actividad') pintarUltimoPedidoF3(); }; })();
-// el logo lleva a la portada (solo comerciales)
-(function(){ const l=document.querySelector('.form-header .logo-bm'); if(l){ l.style.cursor='pointer'; l.addEventListener('click', function(){ if(perfilTabsF3()==='com') irPortadaF3(); }); } })();
+// el logo lleva a la portada
+(function(){ const l=document.querySelector('.form-header .logo-bm'); if(l){ l.style.cursor='pointer'; l.addEventListener('click', function(){ if(tienePortadaF3()) irPortadaF3(); }); } })();
 
 </script>
 </body>
