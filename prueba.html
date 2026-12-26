@@ -284,8 +284,6 @@ body.con-tabs .submit-bar{bottom:calc(64px + env(safe-area-inset-bottom))}
 .act-f3 b{font-weight:700;color:#1a1a2e;display:block}.act-f3 small{color:var(--bm-gris);display:block;font-size:12.5px;margin-top:1px}
 .anteriores-f3{color:#7a5600;background:#fff3cd;border-bottom-color:#fff3cd;border-radius:6px;padding:10px;margin-left:-4px;margin-right:-4px}
 .caja-anteriores-f3{padding-left:10px;border-left:3px solid #fff3cd}
-.eti-contado-f3{display:inline-block;font-size:10px;font-weight:700;padding:2px 7px;border-radius:9px;margin:4px 4px 0 0;background:#E8EDF5;color:#33475b}
-.eti-contado-f3.debe{background:var(--bm-amber-light);color:var(--bm-amber)}
 </style>
 </head>
 <body>
@@ -3599,10 +3597,8 @@ async function cargarDatosCartera(id){
       vencido:(c.facturasVencidas>0 || c.facturasImpagadas>0),
       sin60:(x.dias==null || x.dias>60),
       perdido:perdido,
-      credito:usoCredito!=null && usoCredito>=0.9 && !esContadoF3(c)
+      credito:usoCredito!=null && usoCredito>=0.9 && c.limiteCredito>=1
     };
-    x.contado=esContadoF3(c);
-    x.saldoF3=c.saldoTotalCredito!=null?c.saldoTotalCredito:(c.saldoPendienteCobro||0);
     x.importeVencido=importeVencido;
     x.usoCredito=usoCredito;
     x.prioridad=ALERTAS_CARTERA.reduce(function(t,a){ return t+(x.alertas[a.id]?a.peso:0); }, 0);
@@ -3698,9 +3694,9 @@ window.pintarCartera = function pintarCartera(){
     const badges=ALERTAS_CARTERA.filter(function(a){ return x.alertas[a.id]; }).map(function(a){
       let t=a.etiqueta;
       if(a.id==='vencido') t='Vencido '+formatEurosCorto(x.importeVencido);
-      if(a.id==='credito') t=creditoSuperadoF3(x.c) ? 'Crédito superado'+(x.c.limiteCredito<1?'':' · '+Math.round(x.usoCredito*100)+'%') : 'Crédito al '+Math.min(99,Math.round(x.usoCredito*100))+'%';
+      if(a.id==='credito') t=creditoSuperadoF3(x.c) ? 'Crédito superado · '+Math.round(x.usoCredito*100)+'%' : 'Crédito al '+Math.min(99,Math.round(x.usoCredito*100))+'%';
       return '<span style="display:inline-block;font-size:10px;font-weight:700;padding:2px 7px;border-radius:9px;margin:4px 4px 0 0;background:'+a.fondo+';color:'+a.color+'">'+t+'</span>';
-    }).join('') + (x.contado ? '<span class="eti-contado-f3'+(x.saldoF3>1 && !x.alertas.vencido?' debe':'')+'">Cliente contado'+(x.saldoF3>1 && !x.alertas.vencido?' · debe '+formatEurosCorto(x.saldoF3):'')+'</span>' : '') + (x.visitaDeCompanero ? '<span style="display:inline-block;font-size:10px;font-weight:700;padding:2px 7px;border-radius:9px;margin:4px 4px 0 0;background:#EEEDFE;color:#3C3489">👥 Atendido por compañero</span>' : '');
+    }).join('') + (x.visitaDeCompanero ? '<span style="display:inline-block;font-size:10px;font-weight:700;padding:2px 7px;border-radius:9px;margin:4px 4px 0 0;background:#EEEDFE;color:#3C3489">👥 Atendido por compañero</span>' : '');
     return '<div onclick="abrirFichaDesdeCartera(\''+escHtml(x.partner)+'\')" style="cursor:pointer;padding:10px 16px;border-bottom:1px solid var(--bm-blue-light)">'+
       '<div style="display:flex;justify-content:space-between;gap:10px"><div style="min-width:0"><div style="font-size:14px;font-weight:700;color:#1a1a2e">'+escHtml(x.c.razonSocial||x.partner)+'</div>'+
       '<div style="font-size:11px;color:#667;margin-top:1px">'+visita+compra+'</div></div>'+
